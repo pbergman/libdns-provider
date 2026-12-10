@@ -1,4 +1,4 @@
-module github.com/pbergman/libdns-provider
+module github.com/pbergman/libdns-provider/v2
 
 go 1.24.4
 
