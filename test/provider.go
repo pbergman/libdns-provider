@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/libdns/libdns"
-	helper "github.com/libdns-provider/provider"
+	helper "github.com/pbergman/libdns-provider"
 )
 
 type TestMode uint64
