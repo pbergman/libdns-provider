@@ -15,9 +15,11 @@ import (
 // https://github.com/libdns/libdns/blob/master/libdns.go#L182-L216
 func SetRecords(ctx context.Context, mutex sync.Locker, client Client, zone string, records []libdns.Record) ([]libdns.Record, error) {
 
-	var unlock = lock(mutex)
-	var ret = make([]libdns.Record, 0)
-	var nottl = false
+	var (
+		unlock = lock(mutex)
+		ret    = make([]libdns.Record, 0)
+		nottl  = false
+	)
 
 	if v, ok := ctx.Value("nottl").(bool); ok {
 		nottl = v
@@ -39,12 +41,20 @@ func SetRecords(ctx context.Context, mutex sync.Locker, client Client, zone stri
 
 		var state = NoChange
 
-		if found := lookupByNameAndType(&record, &records); found != nil {
+		if matches := lookupByNameAndType(&record, &records); len(matches) > 0 {
 
-			var rr = (*found).RR()
+			var found = false
 
-			// only mark as delete when differs
-			if rr.Data != record.Data || (false == nottl && rr.TTL != record.TTL) {
+			for _, match := range matches {
+				var rr = (*match).RR()
+
+				if rr.Data == record.Data && (nottl || rr.TTL == record.TTL) {
+					found = true
+					break
+				}
+			}
+
+			if false == found {
 				state = Delete
 			}
 		}
