@@ -353,13 +353,13 @@ func TestMarshallStrictTXT(t *testing.T) {
 }
 
 func TestClientFlag_StrictAllAndExclusion(t *testing.T) {
-	var all = getMarshallersFromFlags(StrictAll)
+	var all = getRecordMarshallers(&flagMockClient{flags: StrictAll})
 
 	if len(all) != 3 {
 		t.Fatalf("expected 3 marshallers for StrictAll, got %d", len(all))
 	}
 
-	var excluded = getMarshallersFromFlags(StrictAll &^ StrictTXTQuotes)
+	var excluded = getRecordMarshallers(&flagMockClient{flags: StrictAll &^ StrictTXTQuotes})
 
 	if len(excluded) != 2 {
 		t.Fatalf("expected 2 marshallers when excluding StrictTXTQuotes, got %d", len(excluded))

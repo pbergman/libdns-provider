@@ -22,9 +22,8 @@ const (
 	// and split into 255-byte quoted chunks when exceeding 255 characters.
 	StrictTXTQuotes
 
-	strictMax
 	// StrictAll enables all strict record normalization flags.
-	StrictAll = strictMax - 1
+	StrictAll = StrictServiceBinding | StrictTrailingDotTargets | StrictTXTQuotes
 )
 
 type Domain interface {

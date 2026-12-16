@@ -24,38 +24,23 @@ func marshallRecord(record libdns.Record, marshallers ...RecordMarshaller) libdn
 	return rr
 }
 
-func getRecordMarshallerFromFlag(flag ClientFlag) RecordMarshaller {
-	switch flag {
-	case StrictServiceBinding:
-		return MarshallStrictServiceBinding
-	case StrictTrailingDotTargets:
-		return MarshallStrictTrailingDot
-	case StrictTXTQuotes:
-		return MarshallStrictTXT
-	default:
-		return nil
-	}
-}
-
-func getMarshallersFromFlags(flags ClientFlag) []RecordMarshaller {
+func getRecordMarshallers(client Client) []RecordMarshaller {
 	var marshallers []RecordMarshaller
 
-	for bit := ClientFlag(1); bit <= StrictAll; bit <<= 1 {
-		if marshaller := getRecordMarshallerFromFlag(flags & bit); marshaller != nil {
-			marshallers = append(marshallers, marshaller)
+	if x, ok := client.(FlagAwareClient); ok {
+		for flags := x.Flags(); flags != 0; flags &= flags - 1 {
+			switch flags & -flags {
+			case StrictServiceBinding:
+				marshallers = append(marshallers, MarshallStrictServiceBinding)
+			case StrictTrailingDotTargets:
+				marshallers = append(marshallers, MarshallStrictTrailingDot)
+			case StrictTXTQuotes:
+				marshallers = append(marshallers, MarshallStrictTXT)
+			}
 		}
 	}
 
 	return marshallers
-}
-
-func getRecordMarshallers(client Client) []RecordMarshaller {
-
-	if x, ok := client.(FlagAwareClient); ok {
-		return getMarshallersFromFlags(x.Flags())
-	}
-
-	return nil
 }
 
 // svcParamOrder lists registered IANA SvcParamKeys in exact numeric ID order (0–12).
