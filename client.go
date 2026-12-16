@@ -6,6 +6,27 @@ import (
 	"github.com/libdns/libdns"
 )
 
+type ClientFlag uint16
+
+func (f ClientFlag) Has(flag ClientFlag) bool {
+	return 0 != (f & flag)
+}
+
+const (
+	// StrictServiceBinding is an optional marker to enable strict canonical
+	// formatting (such as RFC 9460 / PowerDNS rules for  HTTPS and SVCB
+	// records) before ChangeList diffing and SetDNSList calls.
+	StrictServiceBinding ClientFlag = 1 << iota
+
+	// StrictTrailingDotTargets ensures hostname targets on CNAME, MX, NS, PTR,
+	// SRV, ALIAS, and DNAME records end with a trailing dot (.).
+	StrictTrailingDotTargets
+
+	// StrictTXTQuotes ensures TXT record values are enclosed in double quotes
+	// and split into 255-byte quoted chunks when exceeding 255 characters.
+	StrictTXTQuotes
+)
+
 type Domain interface {
 	Name() string
 }
@@ -54,4 +75,9 @@ type Client interface {
 type ZoneAwareClient interface {
 	Client
 	Domains(ctx context.Context) ([]Domain, error)
+}
+
+type FlagAwareClient interface {
+	Client
+	Flags() ClientFlag
 }

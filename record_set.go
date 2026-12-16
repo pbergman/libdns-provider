@@ -16,9 +16,10 @@ import (
 func SetRecords(ctx context.Context, mutex sync.Locker, client Client, zone string, records []libdns.Record) ([]libdns.Record, error) {
 
 	var (
-		unlock = lock(mutex)
-		ret    = make([]libdns.Record, 0)
-		nottl  = false
+		unlock      = lock(mutex)
+		ret         = make([]libdns.Record, 0)
+		nottl       = false
+		marshallers = getRecordMarshallers(client)
 	)
 
 	if v, ok := ctx.Value("nottl").(bool); ok {
@@ -37,7 +38,7 @@ func SetRecords(ctx context.Context, mutex sync.Locker, client Client, zone stri
 
 	var change = NewChangeList(0, len(existing)+len(records))
 
-	for _, record := range RecordIterator(&existing) {
+	for _, record := range RecordIterator(&existing, marshallers...) {
 
 		var state = NoChange
 
@@ -46,7 +47,7 @@ func SetRecords(ctx context.Context, mutex sync.Locker, client Client, zone stri
 			var found = false
 
 			for _, match := range matches {
-				var rr = (*match).RR()
+				var rr = marshallRecord(*match, marshallers...)
 
 				if rr.Data == record.Data && (nottl || rr.TTL == record.TTL) {
 					found = true
@@ -62,9 +63,9 @@ func SetRecords(ctx context.Context, mutex sync.Locker, client Client, zone stri
 		change.addRecord(&record, state)
 	}
 
-	for _, item := range RecordIterator(&records) {
+	for _, item := range RecordIterator(&records, marshallers...) {
 
-		if IsInList(&item, &existing, false == nottl) {
+		if IsInList(&item, &existing, false == nottl, marshallers...) {
 			continue
 		}
 
@@ -97,8 +98,8 @@ func SetRecords(ctx context.Context, mutex sync.Locker, client Client, zone stri
 		}
 	}
 
-	for x, record := range RecordIterator(&curr) {
-		if false == IsInList(&record, &existing, false == nottl) && nil != lookupByNameAndType(&record, &records) {
+	for x, record := range RecordIterator(&curr, marshallers...) {
+		if false == IsInList(&record, &existing, false == nottl, marshallers...) && nil != lookupByNameAndType(&record, &records) {
 			ret = append(ret, *x)
 		}
 	}

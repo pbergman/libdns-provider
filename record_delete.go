@@ -27,12 +27,15 @@ func DeleteRecords(ctx context.Context, mutex sync.Locker, client Client, zone s
 		return nil, err
 	}
 
-	var change = NewChangeList()
+	var (
+		change      = NewChangeList()
+		marshallers = getRecordMarshallers(client)
+	)
 
-	for _, record := range RecordIterator(&records) {
+	for _, record := range RecordIterator(&records, marshallers...) {
 		var state = NoChange
 
-		if isEligibleForRemoval(&record, &deletes) {
+		if isEligibleForRemoval(&record, &deletes, marshallers...) {
 			state = Delete
 		}
 
@@ -67,8 +70,8 @@ func DeleteRecords(ctx context.Context, mutex sync.Locker, client Client, zone s
 
 	var removed = make([]libdns.Record, 0)
 
-	for origin, record := range RecordIterator(&records) {
-		if false == IsInList(&record, &curr, false) && isEligibleForRemoval(&record, &deletes) {
+	for origin, record := range RecordIterator(&records, marshallers...) {
+		if false == IsInList(&record, &curr, false, marshallers...) && isEligibleForRemoval(&record, &deletes, marshallers...) {
 			removed = append(removed, *origin)
 		}
 	}

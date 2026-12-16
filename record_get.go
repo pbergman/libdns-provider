@@ -25,7 +25,14 @@ func GetRecords(ctx context.Context, mutex sync.Locker, client Client, zone stri
 		Parse() (libdns.Record, error)
 	}
 
+	var marshallers = getRecordMarshallers(client)
+
 	for i, c := 0, len(list); i < c; i++ {
+
+		if len(marshallers) > 0 {
+			list[i] = marshallRecord(list[i], marshallers...)
+		}
+
 		if v, ok := list[i].(recordParser); ok {
 			x, err := v.Parse()
 

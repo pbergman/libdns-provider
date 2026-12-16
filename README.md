@@ -101,12 +101,32 @@ var (
 
 ---
 
+## Optional Client Flags (`FlagAwareClient`)
+
+Clients can optionally implement [`FlagAwareClient`](client.go) to opt into stricter record normalization rules before diffs (`ChangeList`) and API updates are computed. Flags are implemented as a bitmask (`ClientFlag`) and can be combined with `|`; additional flags will be added in future versions to support more provider-specific behaviors without breaking existing implementations:
+
+```go
+func (c *client) Flags() provider.ClientFlag {
+	return provider.StrictServiceBinding
+}
+
+var (
+	_ provider.Client          = (*client)(nil)
+	_ provider.FlagAwareClient = (*client)(nil)
+)
+```
+
+* **`StrictServiceBinding`**: Normalizes `HTTPS` and `SVCB` records with IANA SvcParamKey order (RFC 9460), trailing-dot targets, and quoted `ech` values (for PowerDNS).
+* **`StrictTrailingDotTargets`**: Ensures hostname targets on `CNAME`, `MX`, `NS`, `PTR`, `SRV`, `ALIAS`, and `DNAME` records end with a trailing dot (`.`).
+* **`StrictTXTQuotes`**: Ensures `TXT` record values are enclosed in double quotes and split into 255-character quoted chunks when exceeding 255 characters.
+---
+
 ### Implemented Interfaces
 
 | Interface               | Implementation Function           |
-| ----------------------- | --------------------------------- |
+| ----------------------- |-----------------------------------|
 | `libdns.RecordGetter`   | [GetRecords](record_get.go)       |
-| `libdns.RecordAppender` | [AppendRecords](record_get.go)    |
+| `libdns.RecordAppender` | [AppendRecords](record_append.go) |
 | `libdns.RecordSetter`   | [SetRecords](record_set.go)       |
 | `libdns.RecordDeleter`  | [DeleteRecords](record_delete.go) |
 | `libdns.ZoneLister`     | [ListZones](zone_list.go)         |

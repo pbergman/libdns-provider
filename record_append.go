@@ -24,13 +24,16 @@ func AppendRecords(ctx context.Context, mutex sync.Locker, client Client, zone s
 		return nil, err
 	}
 
-	var change = NewChangeList(0, len(existing)+len(records))
+	var (
+		change      = NewChangeList(0, len(existing)+len(records))
+		marshallers = getRecordMarshallers(client)
+	)
 
-	for _, record := range RecordIterator(&existing) {
+	for _, record := range RecordIterator(&existing, marshallers...) {
 		change.addRecord(&record, NoChange)
 	}
 
-	for _, record := range RecordIterator(&records) {
+	for _, record := range RecordIterator(&records, marshallers...) {
 		change.addRecord(&record, Create)
 	}
 
@@ -50,8 +53,8 @@ func AppendRecords(ctx context.Context, mutex sync.Locker, client Client, zone s
 
 	var ret = make([]libdns.Record, 0)
 
-	for origin, record := range RecordIterator(&items) {
-		if false == IsInList(&record, &existing, false) {
+	for origin, record := range RecordIterator(&items, marshallers...) {
+		if false == IsInList(&record, &existing, false, marshallers...) {
 			ret = append(ret, *origin)
 		}
 	}
