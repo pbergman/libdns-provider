@@ -107,7 +107,11 @@ Clients can optionally implement [`FlagAwareClient`](client.go) to opt into stri
 
 ```go
 func (c *client) Flags() provider.ClientFlag {
-	return provider.StrictServiceBinding
+    // Enable all strict normalization rules:
+    return provider.StrictAll
+    
+    // Or enable all except a specific flag:
+    // return provider.StrictAll &^ provider.StrictTXTQuotes
 }
 
 var (
@@ -119,6 +123,7 @@ var (
 * **`StrictServiceBinding`**: Normalizes `HTTPS` and `SVCB` records with IANA SvcParamKey order (RFC 9460), trailing-dot targets, and quoted `ech` values (for PowerDNS).
 * **`StrictTrailingDotTargets`**: Ensures hostname targets on `CNAME`, `MX`, `NS`, `PTR`, `SRV`, `ALIAS`, and `DNAME` records end with a trailing dot (`.`).
 * **`StrictTXTQuotes`**: Ensures `TXT` record values are enclosed in double quotes and split into 255-character quoted chunks when exceeding 255 characters.
+* **`StrictAll`**: Convenience bitmask that enables all available strict normalization flags.
 ---
 
 ### Implemented Interfaces

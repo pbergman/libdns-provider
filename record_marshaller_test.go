@@ -351,3 +351,35 @@ func TestMarshallStrictTXT(t *testing.T) {
 		})
 	}
 }
+
+func TestClientFlag_StrictAllAndExclusion(t *testing.T) {
+	var all = getMarshallersFromFlags(StrictAll)
+
+	if len(all) != 3 {
+		t.Fatalf("expected 3 marshallers for StrictAll, got %d", len(all))
+	}
+
+	var excluded = getMarshallersFromFlags(StrictAll &^ StrictTXTQuotes)
+
+	if len(excluded) != 2 {
+		t.Fatalf("expected 2 marshallers when excluding StrictTXTQuotes, got %d", len(excluded))
+	}
+
+	// Verify TXT quotes are skipped when excluded
+	var txt = libdns.RR{Type: "TXT", Data: "v=spf1 -all"}
+	if got := marshallRecord(txt, excluded...).Data; got != "v=spf1 -all" {
+		t.Fatalf("expected unquoted TXT when excluded, got %q", got)
+	}
+
+	// Verify trailing dot is still applied
+	var cname = libdns.RR{Type: "CNAME", Data: "https://example.com"}
+	if got := marshallRecord(cname, excluded...).Data; got != "https://example.com." {
+		t.Fatalf("expected trailing dot on CNAME, got %q", got)
+	}
+
+	// Verify service binding formatting is still applied
+	var https = libdns.RR{Type: "HTTPS", Data: "1 https://example.com ech=AEn+DQBF alpn=h2"}
+	if got := marshallRecord(https, excluded...).Data; got != `1 https://example.com. alpn=h2 ech="AEn+DQBF"` {
+		t.Fatalf("expected normalized HTTPS record, got %q", got)
+	}
+}

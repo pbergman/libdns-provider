@@ -8,10 +8,6 @@ import (
 
 type ClientFlag uint16
 
-func (f ClientFlag) Has(flag ClientFlag) bool {
-	return 0 != (f & flag)
-}
-
 const (
 	// StrictServiceBinding is an optional marker to enable strict canonical
 	// formatting (such as RFC 9460 / PowerDNS rules for  HTTPS and SVCB
@@ -25,6 +21,10 @@ const (
 	// StrictTXTQuotes ensures TXT record values are enclosed in double quotes
 	// and split into 255-byte quoted chunks when exceeding 255 characters.
 	StrictTXTQuotes
+
+	strictMax
+	// StrictAll enables all strict record normalization flags.
+	StrictAll = strictMax - 1
 )
 
 type Domain interface {
